@@ -33,7 +33,7 @@ env:
   # runs in mtest's store from 2026.11.9.1).
   # 0.20.3: 2026.11.13.1, which selects by `cfg(object-format)' and `cfg(interface)'.
   MCPP_VERSION: 2026.12.13.1
-  XLINGS_VERSION: v2026.10.26.1
+  XLINGS_VERSION: v2026.12.5.3
   # okrun is built from openkal-image, whose openkal-run states its own floor.
   OKRUN_MCPP_VERSION: 2026.12.13.1
   XLINGS_NON_INTERACTIVE: '1'
@@ -780,7 +780,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
-      XLINGS_VERSION: v2026.10.26.1
+      XLINGS_VERSION: v2026.12.5.3
     strategy:
       fail-fast: false
       matrix:
