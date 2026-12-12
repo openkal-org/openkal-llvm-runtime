@@ -92,7 +92,10 @@ in_range() {
 fetch() {
     local repo="$1" dir="$2" range="${3:-}"
     rm -rf "$dir"
-    git clone --quiet "https://github.com/mcpplibs/$repo.git" "$dir"
+    # The openkal family is at openkal-org; the other repositories this clones stay at mcpplibs.
+    local org=mcpplibs
+    case "$repo" in openkal|openkal-*) org=openkal-org ;; esac
+    git clone --quiet "https://github.com/$org/$repo.git" "$dir"
     if git -C "$dir" rev-parse --verify --quiet "origin/$branch" > /dev/null; then
         git -C "$dir" checkout --quiet "origin/$branch"
         printf '  %-22s %s %s\n' "$repo" "$branch" "$(git -C "$dir" rev-parse --short HEAD)"
