@@ -141,7 +141,9 @@ manifests=(mcpp.toml .musl/mcpp.toml)
 #
 # The first was fixed by naming it, and the second appeared. A list written by
 # hand is a list that is one entry short, so the set is read out of the manifest.
-for backend in $(grep -oE '^openkal-[a-z]+ = \{ version' .musl/mcpp.toml | cut -d' ' -f1); do
+# A backend is named by a version, or by its branch while the line it needs is unreleased (a branch
+# needs no range: the same-named branch is fetched).
+for backend in $(grep -oE '^openkal-[a-z]+ = \{ (version|git)' .musl/mcpp.toml | cut -d' ' -f1 | grep -vx openkal-ld | sort -u); do
     range="$(sed -n "s/^$backend = { version = \"\([^\"]*\)\".*/\1/p" .musl/mcpp.toml | head -1)"
     fetch "$backend" ".$backend" "$range"
 
@@ -150,7 +152,7 @@ for backend in $(grep -oE '^openkal-[a-z]+ = \{ version' .musl/mcpp.toml | cut -
     edit ".$backend/mcpp.toml" 's|^openkal = .*$|openkal = { path = "../.spec" }|'
 
     edit .musl/mcpp.toml \
-        "s|^$backend = \\{ version = \"[^\"]*\"(.*)\$|$backend = { path = \"../.$backend\"\\1|"
+        "s#^$backend = \\{ (version = \"[^\"]*\"|git = \"[^\"]*\", branch = \"[^\"]*\")(.*)\$#$backend = { path = \"../.$backend\"\\2#"
     grep -q "path = \"../.$backend\"" .musl/mcpp.toml \
         || { echo "::error::$backend was not substituted"; exit 1; }
 
@@ -180,12 +182,25 @@ grep -q 'path = "../.spec"' .musl/mcpp.toml \
 # nothing anywhere in the substituted graph still names a version. The three
 # defects this file records were each found by a build failing one link further
 # down than the last; this asks the whole graph at once.
-if grep -nE '^openkal[a-z-]* = ("|\{ version)' "${manifests[@]}"; then
+if grep -nE '^openkal[a-z-]* = ("|\{ version|\{ git)' "${manifests[@]}"; then
     echo "::error::something in the graph still names a version rather than a tree"
     exit 1
 fi
 
 echo "the whole stack names working trees; nothing in it names a version"
+
+# AND THE PLATFORM AN IMAGE IS BUILT WITH, FROM THE SAME-NAMED BRANCH WHERE IT HAS ONE. An image is
+# linked and sealed by its platform's tools, and a released platform's okld refuses what an
+# unreleased line of openkal declares. Without the branch the engine's default platform is used, as
+# after a release. Every program here may be built for `<arch>-openkal', so each names it.
+if git ls-remote --exit-code --heads https://github.com/openkal-org/openkal-platform.git "$branch" > /dev/null 2>&1; then
+    for m in examples/*/mcpp.toml bench/mcpp.toml; do
+        [ -f "$m" ] || continue
+        grep -qE "^\[target\.'cfg\(os = \"openkal\"\)'\]\$|^platform = " "$m" && continue
+        printf '\n[target.'"'"'cfg(os = "openkal")'"'"']\nplatform = { name = "openkal-platform", git = "https://github.com/openkal-org/openkal-platform.git", branch = "%s" }\n' "$branch" >> "$m"
+        echo "  $m builds an image with openkal-platform's $branch"
+    done
+fi
 
 # THE TESTS' PACKAGE NAMES THE SAME TREES, AND FROM ITS ROOT. tests/ reaches
 # the test library, which reaches mcpplibs.os, which states the specification
