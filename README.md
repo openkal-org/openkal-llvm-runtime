@@ -1,7 +1,7 @@
 # openkal-llvm-runtime
 
 LLVM's C++ runtime — libc++, libc++abi and libunwind — configured for
-[openkal-musl](https://github.com/mcpplibs/openkal-musl) rather than for a host
+[openkal-musl](https://github.com/openkal-org/openkal-musl) rather than for a host
 C library.
 
 ```toml
