@@ -164,7 +164,8 @@ edit .musl/mcpp.toml 's|^openkal-ld = .*$|openkal-ld = { path = "../.openkal-ima
 edit .musl/mcpp.toml 's|^openkal = .*$|openkal = { path = "../.spec" }|'
 # The tail is kept: this package asks for the C library without its default
 # features (see the manifest).
-edit mcpp.toml       's|^openkal-musl = \{ version = "[^"]*"(.*)$|openkal-musl = { path = "./.musl"\1|'
+# Named by a version, or by its branch while the line it needs is unreleased.
+edit mcpp.toml       's#^openkal-musl = \{ (version = "[^"]*"|git = "[^"]*", branch = "[^"]*")(.*)$#openkal-musl = { path = "./.musl"\2#'
 
 # The substitution is asserted rather than assumed. One that matched nothing
 # would leave the manifest naming a version, the resolver would fetch a
