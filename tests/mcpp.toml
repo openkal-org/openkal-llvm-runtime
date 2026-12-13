@@ -22,6 +22,7 @@ discover = ["*.cpp"]
 default = "llvm@22.1.8"
 
 # The platform of the openkal 0.27 family, which mcpplibs.os 0.4.14 is built over; mcpp's built-in
-# default is an older family's.
-[target.aarch64-macos]
+# default is an older family's. The hosted arrangement of every system's own triple selects it, as
+# mcpplibs.os' hosted checks do.
+[target.'cfg(any(linux, macos, windows))']
 platform = "openkal-platform@0.33.0"
