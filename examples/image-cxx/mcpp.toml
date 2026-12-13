@@ -16,3 +16,9 @@ main = "src/main.cpp"
 # The platform (openkal-platform, mcpp 2026.10.27.1+) states the link, the
 # seal and the tools; the three layers are this package and the C library
 # beneath it, here by path.
+
+# The platform of the openkal 0.27 family this runtime is built over (its okld
+# reads the notes of openkal-ld 0.8, which the graph builds); mcpp's built-in
+# default is an older family's.
+[target.'cfg(os = "openkal")']
+platform = "openkal-platform@0.33.0"

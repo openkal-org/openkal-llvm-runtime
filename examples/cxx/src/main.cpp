@@ -162,6 +162,17 @@ int main() {
         const fs::path missing = cwd / "openkal-no-such-name" / "." / "x";
         const fs::path weak = fs::weakly_canonical(missing, cwd_ec);
         check(!cwd_ec && weak.is_absolute() && weak.root_name() == cwd.root_name(), "weakly_canonical() keeps the working directory's volume");
+        // 0.22.1: beneath a volume either separator separates, as the C library reads it.
+        const fs::path w = "C:\\Users\\x\\b.txt";
+        check(w.is_absolute() && w.root_name() == "C:" && w.root_directory() == "\\", "`C:\\Users\\x\\b.txt' has a root name and a root directory");
+        check(w.filename() == "b.txt" && w.parent_path() == "C:\\Users\\x" && w.relative_path().string() == "Users\\x\\b.txt",
+              "and decomposes on the backslash");
+        check((fs::path("x") / "C:\\b") == "C:\\b" && fs::path("x").append(std::string("C:\\b")) == "C:\\b"
+                  && (fs::path("D:/a") / "C:\\b") == "C:\\b", "appending one replaces the path");
+        check(fs::path("C:\\a\\b").lexically_relative("C:\\a") == "b" && fs::path("C:/a\\b").filename() == "b",
+              "a name relative to it, and the two spellings mixed");
+        check(fs::path("a\\b").filename() == "a\\b" && !fs::path("\\a").is_absolute() && !fs::path("C:\\").root_name().empty(),
+              "a backslash beneath no volume is an ordinary character");
     }
 
     // --- std::filesystem, which is the C++ face of openkal.fs ---------------

@@ -159,6 +159,17 @@ made (407, none did not, the five not observed being x86_64's five).
 
 ## OpenKal 0.27 dependency group
 
+Runtime 0.22.1 reads either separator beneath a volume, as openkal-musl 0.27.0
+does: `C:\Users\x` has the root name `C:` and a root directory, and decomposes
+on the backslash, so a name the system an image runs on gives it (an argument,
+a variable) is absolute to `std::filesystem` as it is to the C library. Read
+with `/` alone it was one relative element, and `absolute` put the working
+directory before it: an image on Windows named files that do not exist. A
+backslash in a name beneath no volume stays an ordinary character. Both probes
+state five results (the root, the decomposition, the append, the relative name
+with the two spellings mixed, the ordinary character); without the change the
+five fail on Linux.
+
 Runtime 0.22.0 is built over openkal-musl `^0.31.0` and the OpenKal 0.27
 implementations beneath it (Linux 0.28, macOS 0.25, Windows 0.24, FreeBSD 0.3,
 UEFI 0.14, DOS 0.4, OpenSBI 0.11). OpenKal 0.27 converged its surface (one

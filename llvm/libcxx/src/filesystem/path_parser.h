@@ -37,6 +37,23 @@ using string_view_t    = path::__string_view;
 using string_view_pair = pair<string_view_t, string_view_t>;
 using PosPtr           = path::value_type const*;
 
+// ─── openkal ─── BEGIN ────────────────────────────────────────────────────────
+#if defined(OPENKAL)
+// openkal: BENEATH A VOLUME EITHER SEPARATOR SEPARATES (0.22.1).
+//
+// The C library beneath (openkal-musl 0.27.0) reads `d:\a\b` as `d:/a/b`: a
+// name that begins with a volume and a separator is that system's, and its
+// own separator is the backslash. Read with `/` alone, `C:\Users\x` was a
+// relative name of one element, so `absolute` put the working directory
+// before it and a program given a name by the system it runs on (an
+// argument, a variable) named a file that does not exist. A backslash in any
+// other name stays an ordinary character, as it is to the C library.
+inline bool isVolumeName(string_view_t P) {
+  return P.size() >= 3 && isDriveLetter(P[0]) && P[1] == ':' && (P[2] == '/' || P[2] == '\\');
+}
+#endif
+// ─── openkal ─── END ──────────────────────────────────────────────────────────
+
 struct PathParser {
   enum ParserState : unsigned char {
     // Zero is a special sentinel value used by default constructed iterators.
@@ -207,6 +224,15 @@ public:
 
   bool inRootPath() const noexcept { return inRootName() || inRootDir(); }
 
+  // A separator of this name: `/`, and beneath a volume `\` too (openkal).
+  bool isSep(path::value_type C) const noexcept {
+#if defined(OPENKAL)
+    if (C == '\\' && isVolumeName(Path))
+      return true;
+#endif
+    return isSeparator(C);
+  }
+
 private:
   void makeState(ParserState NewState, PosPtr Start, PosPtr End) noexcept {
     State_    = NewState;
@@ -257,11 +283,11 @@ private:
 
   // Consume all consecutive separators.
   PosPtr consumeAllSeparators(PosPtr P, PosPtr End) const noexcept {
-    if (P == nullptr || P == End || !isSeparator(*P))
+    if (P == nullptr || P == End || !isSep(*P))
       return nullptr;
     const int Inc = P < End ? 1 : -1;
     P += Inc;
-    while (P != End && isSeparator(*P))
+    while (P != End && isSep(*P))
       P += Inc;
     return P;
   }
@@ -283,11 +309,11 @@ private:
 
   PosPtr consumeName(PosPtr P, PosPtr End) const noexcept {
     PosPtr Start = P;
-    if (P == nullptr || P == End || isSeparator(*P))
+    if (P == nullptr || P == End || isSep(*P))
       return nullptr;
     const int Inc = P < End ? 1 : -1;
     P += Inc;
-    while (P != End && !isSeparator(*P))
+    while (P != End && !isSep(*P))
       P += Inc;
     if (P == End && Inc < 0) {
       // Iterating backwards and consumed all the rest of the input.
@@ -340,13 +366,15 @@ private:
     // and `relative` built names that do not exist (openkal-llvm-runtime#64).
     // `D:` without a separator stays an ordinary name, as it is to the C
     // library.
+    // 0.22.1: the separator after it may be either (`D:\...`).
     if (P < End) {
-      if (End - P >= 3 && isDriveLetter(P[0]) && P[1] == ':' && P[2] == '/')
+      if (End - P >= 3 && isDriveLetter(P[0]) && P[1] == ':' && (P[2] == '/' || P[2] == '\\'))
         return P + 2;
     } else if (P != End) {
       const PosPtr First = Path.data();
       const PosPtr Last  = Path.data() + Path.size();
-      if (P - 1 == First && P - 1 > End && P[0] == ':' && isDriveLetter(P[-1]) && P + 1 < Last && P[1] == '/')
+      if (P - 1 == First && P - 1 > End && P[0] == ':' && isDriveLetter(P[-1]) && P + 1 < Last
+          && (P[1] == '/' || P[1] == '\\'))
         return P - 2;
     }
 // ─── openkal ─── END ──────────────────────────────────────────────────────────
