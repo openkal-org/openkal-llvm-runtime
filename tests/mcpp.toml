@@ -20,3 +20,8 @@ discover = ["*.cpp"]
 
 [toolchain]
 default = "llvm@22.1.8"
+
+# The platform of the openkal 0.27 family, which mcpplibs.os 0.4.14 is built over; mcpp's built-in
+# default is an older family's.
+[target.aarch64-macos]
+platform = "openkal-platform@0.33.0"
