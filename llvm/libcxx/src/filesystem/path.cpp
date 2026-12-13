@@ -66,7 +66,7 @@ string_view_t path::__root_path_raw() const {
   auto PP = PathParser::CreateBegin(__pn_);
   if (PP.State_ == PathParser::PS_InRootName) {
     auto NextCh = PP.peek();
-    if (NextCh && isSeparator(*NextCh)) {
+    if (NextCh && PP.isSep(*NextCh)) {
       ++PP;
       return createView(__pn_.data(), &PP.RawEntry.back());
     }
