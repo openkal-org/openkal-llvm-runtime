@@ -83,6 +83,10 @@ int main(int argc, char** argv) {
               "a name relative to it, and the two spellings mixed");
         check(fs::path("a\\b").filename() == "a\\b" && !fs::path("\\a").is_absolute() && !fs::path("C:\\").root_name().empty(),
               "a backslash beneath no volume is an ordinary character");
+        // 0.22.2: the normal form writes the root directory as `/` whichever separator wrote it.
+        check(fs::path("C:\\Users\\x\\.\\y").lexically_normal().string() == "C:/Users/x/y"
+                  && fs::path("C:/a\\..\\b").lexically_normal().string() == "C:/b",
+              "lexically_normal() of a name beneath a volume has `/' for its root directory");
     }
 
     std::println("-- failures: {} --", failures);
