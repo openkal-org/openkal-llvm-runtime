@@ -159,6 +159,13 @@ made (407, none did not, the five not observed being x86_64's five).
 
 ## OpenKal 0.27 dependency group
 
+Runtime 0.22.2 writes the root directory of a normalized name as `/`, whichever
+separator wrote it. With 0.22.1 reading `\` beneath a volume as a separator, the
+root directory of `C:\Users\x` is `\`, and `lexically_normal` took that part for a
+filename: `C:\Users\x` became `C:/\Users/x`, a name the C library reads but no
+comparison or `relative` agrees with; `weakly_canonical` and `absolute` end in it.
+The probes state it as a sixth result.
+
 Runtime 0.22.1 reads either separator beneath a volume, as openkal-musl 0.27.0
 does: `C:\Users\x` has the root name `C:` and a root directory, and decomposes
 on the backslash, so a name the system an image runs on gives it (an argument,

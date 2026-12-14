@@ -185,6 +185,13 @@ path path::lexically_normal() const {
   for (auto PP = PathParser::CreateBegin(__pn_); PP; ++PP) {
     auto Part         = *PP;
     PathPartKind Kind = ClassifyPathPart(Part);
+#if defined(OPENKAL)
+    // openkal: the root directory is the root directory whichever separator wrote it. Beneath a
+    // volume `\` is one (0.22.1), and as a part of its own it was a filename: `C:\a\b`
+    // normalized to `C:/\a/b` (0.22.2).
+    if (PP.inRootDir())
+      Kind = PK_RootSep;
+#endif
     switch (Kind) {
     case PK_Filename:
     case PK_RootSep: {
@@ -236,7 +243,7 @@ path path::lexically_normal() const {
   size_t First = 0;
   if (Parts.size() >= 2 && Parts[1].second == PK_RootSep && has_root_name()) {
     Result.__pn_ += Parts[0].first;
-    Result.__pn_ += Parts[1].first;
+    Result.__pn_ += PATHSTR("/");   // 0.22.2: the normal form's root directory, whichever separator wrote it
     First = 2;
   }
   for (size_t I = First; I < Parts.size(); ++I)
