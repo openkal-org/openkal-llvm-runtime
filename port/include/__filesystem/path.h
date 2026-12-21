@@ -851,6 +851,16 @@ public:
   [[nodiscard]] _LIBCPP_HIDE_FROM_ABI path root_path() const {
 #  if defined(_LIBCPP_WIN32API)
     return string_type(__root_path_raw());
+#  elif defined(OPENKAL) || defined(__OPENKAL__)
+    // openkal: THE VOLUME AND ITS ROOT DIRECTORY AS WRITTEN (0.22.3).
+    //
+    // `X:` is a root name only with the separator after it, so `root_name()` of
+    // `D:/a` is `D:` taken alone, an ordinary name, and the root directory
+    // appended to it replaced it: the root was `/`, while `D:/` is its own
+    // parent, and a walk upward that ended where a name equalled its root never
+    // ended beneath a volume (mcpp-community/mcpp#1120). The raw root of a name
+    // without a volume is its root directory, as before.
+    return string_type(__root_path_raw());
 #  else
     return root_name().append(string_type(__root_directory()));
 #  endif

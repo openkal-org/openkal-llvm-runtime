@@ -159,6 +159,17 @@ made (407, none did not, the five not observed being x86_64's five).
 
 ## OpenKal 0.27 dependency group
 
+Runtime 0.22.3 answers the root of a name beneath a volume as the volume and its
+root directory. `X:` is a root name only with the separator after it, so
+`root_path`, which joined `root_name()` and the root directory as POSIX joins
+names, appended `/` to `D:` taken alone and kept `/`: the root of `D:/a` was `/`,
+while `D:/` is its own parent. A walk upward that ended where a name equalled its
+root never ended beneath a volume, and mcpp's image spun in its plan on Windows
+for a compiler named `D:/...` (mcpp-community/mcpp#1120); a name derived from the
+root lost its volume. The overlay of `__filesystem/path.h` answers the root as
+written, which for a name without a volume is its root directory, as before. The
+probes state it as a seventh result.
+
 Runtime 0.22.2 writes the root directory of a normalized name as `/`, whichever
 separator wrote it. With 0.22.1 reading `\` beneath a volume as a separator, the
 root directory of `C:\Users\x` is `\`, and `lexically_normal` took that part for a

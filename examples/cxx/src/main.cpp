@@ -177,6 +177,11 @@ int main() {
         check(fs::path("C:\\Users\\x\\.\\y").lexically_normal().string() == "C:/Users/x/y"
                   && fs::path("C:/a\\..\\b").lexically_normal().string() == "C:/b",
               "lexically_normal() of a name beneath a volume has `/' for its root directory");
+        // 0.22.3: the root of a name beneath a volume is the volume and its root directory, and the
+        // root is its own parent (mcpp-community/mcpp#1120: the root of `D:/a` was `/`).
+        check(fs::path("D:/a").root_path() == fs::path("D:/") && fs::path("D:/").root_path() == fs::path("D:/")
+                  && fs::path("D:/").parent_path() == fs::path("D:/") && fs::path("/a").root_path() == fs::path("/"),
+              "root_path() of a name beneath a volume keeps the volume, and the root is its own parent");
     }
 
     // --- std::filesystem, which is the C++ face of openkal.fs ---------------
