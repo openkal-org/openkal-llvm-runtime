@@ -7,7 +7,7 @@ and a build that merely finds that library's headers is not the same thing.
 
 ```toml
 [dependencies]
-openkal-llvm-runtime = "^0.22.0"
+openkal-llvm-runtime = "^0.23.0"
 ```
 
 Most programs reach it through a platform rather than by name: it is the `compiler-runtime` and
@@ -15,7 +15,7 @@ Most programs reach it through a platform rather than by name: it is the `compil
 
 | | |
 |---|---|
-| Release | 0.22.3, over openkal-musl 0.31 (the openkal 0.27 family) |
+| Release | 0.23.0, over openkal-musl 0.32 (the openkal 0.27 family) |
 | Vendored | `libcxx`, `libcxxabi`, `libunwind` and compiler-rt's builtins, at the toolchain's own revision (`llvm/UPSTREAM-REV`); the compiler and linker are not |
 | A program gets | containers and algorithms, strings, exceptions across frames with destructors run, `std::filesystem` (refusing what openkal cannot express), `import std;` |
 | Not supported | the sanitizers: they depend on a host's internals |

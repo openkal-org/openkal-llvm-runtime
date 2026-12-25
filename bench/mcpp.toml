@@ -16,4 +16,4 @@ default = "llvm@22.1.8"
 # reads the notes of openkal-ld 0.8, which the graph builds); mcpp's built-in
 # default is an older family's.
 [target.'cfg(os = "openkal")']
-platform = "openkal-platform@0.33.0"
+platform = "openkal-platform@0.34.0"

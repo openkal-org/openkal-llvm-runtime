@@ -13,12 +13,6 @@ mcpp.lock
 # root and one under `examples/import-std/`. The first cleanup found only the
 # root one, because the scan it used anchored the path at the beginning.
 
-# The working trees the workflow substitutes for published dependencies.
-.musl/
-.spec/
-.impl/
-.openkal-*/
-
 # What examples/cxx writes while it runs, if it stops before removing it.
 cxx-probe.d/
 out.log

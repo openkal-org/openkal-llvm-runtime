@@ -101,9 +101,18 @@ jobs:
           mcpp toolchain default "$spec"
 
       # THE C LIBRARY THIS RUNTIME IS CONFIGURED FOR, AS WRITTEN ON THE BRANCH
-      # UNDER TEST RATHER THAN AS PUBLISHED. The reasoning is in the script.
-      - name: The stack, as written on this branch
-        run: bash tools/branch-graph.sh '${{ github.head_ref || github.ref_name }}'
+      # UNDER TEST RATHER THAN AS PUBLISHED, and what is beneath it.
+      - &unreleased
+        name: What the branches of this name hold and the index does not list yet
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # openkal's tools/unreleased.py: before a release, the versions of the branches of
+          # this name are listed in this machine's index, as their releases will be.
+          at="https://raw.githubusercontent.com/openkal-org/openkal/$GITHUB_HEAD_REF/tools/unreleased.py"
+          curl -fsSL "$at" -o "$RUNNER_TEMP/unreleased.py" || { echo "openkal has no branch of this name"; exit 0; }
+          python=python3; [ "$RUNNER_OS" = Windows ] && python=python
+          "$python" "$RUNNER_TEMP/unreleased.py" "$GITHUB_HEAD_REF"
 
       - name: The runtime builds
         run: mcpp build
@@ -597,8 +606,7 @@ jobs:
           mcpp toolchain install llvm 22.1.8
           mcpp toolchain default 'llvm@22.1.8'
 
-      - name: The stack, as written on this branch
-        run: bash tools/branch-graph.sh '${{ github.head_ref || github.ref_name }}'
+      - *unreleased
 
       - name: Every target, from this host
         run: |
@@ -757,8 +765,7 @@ jobs:
           built=$(find "$src/target" -type f -name mcpp | head -1)
           [ -n "$built" ] || { echo "::error::mcpp did not build"; exit 1; }
           echo "$(cd "$(dirname "$built")" && pwd)" >> "$GITHUB_PATH"
-      - name: The stack under test, from the same-named branch
-        run: bash tools/branch-graph.sh '${{ github.head_ref || github.ref_name }}'
+      - *unreleased
       - name: The images
         run: |
           set -euo pipefail
@@ -809,7 +816,7 @@ jobs:
         run: |
           irm https://d2learn.org/xlings-install.ps1.txt | iex
           "$env:USERPROFILE\.xlings\subos\current\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: okrun, built here
+      - name: The mcpp that builds okrun
         run: |
           # PINNED, AND TO THE FLOOR openkal-run STATES. Unpinned, this step
           # took whatever the runner's index offered (2026.10.24.1), and
@@ -819,6 +826,9 @@ jobs:
           mcpp self config --mirror GLOBAL
           mcpp toolchain install llvm 23.1.3
           mcpp toolchain default llvm@23.1.3
+      - *unreleased
+      - name: okrun, built here
+        run: |
           # THE SAME-NAMED BRANCH, as the images were built against.
           branch='${{ github.head_ref || github.ref_name }}'
           git clone --quiet https://github.com/openkal-org/openkal-image.git "$RUNNER_TEMP/oi"
