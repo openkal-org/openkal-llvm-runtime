@@ -152,6 +152,12 @@ std-module-flags = [
   "-I", "llvm/libcxx/modules",
 ]
 
+# AN IMAGE THAT IS THE RUN-TIME FOR OTHERS (0.23.0; libokrt, not a program): its names can
+# be exported, and its link states which are. openkal-musl's feature of this name is the C
+# library's half and says why.
+[features]
+exported = { flags = [{ glob = "**", cflags = ["-fvisibility=protected"], cxxflags = ["-fvisibility=protected"] }] }
+
 # The C library beneath. A C++ standard library is not portable in the sense a
 # program is: it is configured for one C library and compiled against that
 # library's headers, and the configuration is what this package supplies. The

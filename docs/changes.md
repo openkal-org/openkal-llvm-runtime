@@ -20,6 +20,9 @@ images, and each has its own definition of what two of them name: a loader merge
   and by no type, and is released where it was made.
 - A thread-local object with a destructor is given to the C library (`__cxa_thread_atexit_impl`). It destroys
   those of a thread it did not start too, and holds the image they are of.
+- **One copy for several images.** With the feature `exported` this run-time is compiled to be an image of its own
+  that others use: its public names can be exported, and the link that makes the image states which are.
+  [libokrt](https://github.com/openkal-org/libokrt) is that image, with the C library.
 
 `examples/image-cxx` states each of these, with a plugin that has a run-time of its own.
 
