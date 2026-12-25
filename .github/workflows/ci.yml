@@ -771,8 +771,11 @@ jobs:
           set -euo pipefail
           for arch in x86_64 aarch64; do
             mkdir -p "out/$arch"
+            # The program, and beside it the plugin it opens, which has a run-time of its own (0.23.0).
             ( cd examples/image-cxx && mcpp build --target "$arch-openkal" )
             cp examples/image-cxx/target/"$arch"-openkal/*/bin/image-cxx.oke "out/$arch/"
+            ( cd examples/image-cxx/plugin && mcpp build --target "$arch-openkal" )
+            cp examples/image-cxx/plugin/target/"$arch"-openkal/*/bin/libplug.okso "out/$arch/"
             ( cd bench && mcpp build --release --target "$arch-openkal" )
             cp bench/target/"$arch"-openkal/*/bin/bench.oke "out/$arch/"
             cp bench/src/main.cpp out/bench.cpp

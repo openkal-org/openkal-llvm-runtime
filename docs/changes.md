@@ -2,6 +2,27 @@
 
 Newest first, as the README kept them before it was shortened; the README states the current release.
 
+## C++ across the images of a process (0.23.0)
+
+Over openkal-musl 0.32, whose C library shares the one loader of the process. A process may hold several ok
+images, and each has its own definition of what two of them name: a loader merges none.
+
+- **A type is its name.** In an image `std::type_info` compares names, so images that share the run-time agree
+  on the type of a class each was compiled with: an exception is caught by it, and `dynamic_cast`, `std::any`
+  and `std::type_index` answer the same. A type of one translation unit --- in an unnamed namespace, or in a
+  function declared static --- has the name of another unit's and compares by where it lies. On Windows names
+  were compared already, and two such types were one.
+- **An exception keeps the image that threw it** until it is destroyed (openkal-musl, `okm_image.h`). A plugin
+  that is closed while its exception is handled, or kept by a `std::exception_ptr`, stays until then.
+- **An exception of another run-time is a foreign one.** Images may hold a run-time each, all of one vendor and
+  language, which is what the class of an exception states; the function that releases it is of the run-time that
+  made it, and that is asked. A foreign exception unwinds the frames of every image, is caught by `catch (...)`
+  and by no type, and is released where it was made.
+- A thread-local object with a destructor is given to the C library (`__cxa_thread_atexit_impl`). It destroys
+  those of a thread it did not start too, and holds the image they are of.
+
+`examples/image-cxx` states each of these, with a plugin that has a run-time of its own.
+
 ## Inside an ok image (0.16.0)
 
 For the target `<arch>-openkal` (openkal SPEC clause 12) the runtime is built

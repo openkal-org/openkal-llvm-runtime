@@ -1,0 +1,15 @@
+# A library image with a C++ run-time of its own, which the program beside it opens
+# (../src/plugin.cpp): what a plugin is that needs nothing of its host.
+[package]
+name    = "plug"
+version = "0.1.0"
+
+[dependencies]
+openkal-llvm-runtime = { path = "../../.." }
+
+[targets.plug]
+kind = "shared"
+
+# As ../mcpp.toml.
+[target.'cfg(os = "openkal")']
+platform = "openkal-platform@0.34.0"

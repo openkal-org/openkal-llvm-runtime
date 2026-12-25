@@ -32,7 +32,7 @@ grep -rn "openkal ─── BEGIN" llvm/
  七处,六个文件,一个判据 —— 每一处都能填进上面那句话。
 
 ```sh
-grep -rn "openkal ─── BEGIN" llvm/    # 31 处 BEGIN 标记
+grep -rn "openkal ─── BEGIN" llvm/ --exclude=PATCHES.md    # 39 处 BEGIN 标记
 ```
 
 | 文件 | 上游按什么分派 | 平台面 | openkal 的答案 |
@@ -308,6 +308,26 @@ openkal-musl 0.26 把分配器换成 mimalloc 之后,PE 上第二条判据又红
 修法与 openkal-musl 为 ok 映像自带的 emutls 相同:`EMUTLS_SKIP_DESTRUCTOR_ROUNDS` 在 openkal 上取
 `PTHREAD_DESTRUCTOR_ITERATIONS - 1`,块在 musl 的最后一轮才释放(上游只为 Bionic 推迟一轮)。
 Mach-O 同样经 emutls,同一处修正覆盖它。
+
+## 第八处:一个进程里的几个映像(0.23.0)
+
+前七处回答「下面是谁」。这一处不是:ok 映像的目标上,一个进程可以装着几个映像,每个映像
+对双方都用到的类型各有一份定义,加载器不合并它们;映像还可以在程序结束之前被关闭。
+上游的假设是「类型信息全程序唯一」「抛出异常的代码一直都在」「类别相同就是同一个运行时」。
+
+| 文件 | 改了什么 |
+|---|---|
+| `llvm-generated/generic/__config_site` | 映像上 `_LIBCPP_TYPEINFO_COMPARISON_IMPLEMENTATION` 为 2:按名字比较。上游留的开关,由构建回答 |
+| `port/include/typeinfo` | 覆盖件。按名字比较时,无名命名空间里的类型和 `static` 函数里的类型仍按地址比较:它们只属于一个翻译单元,而两个单元里的名字可以逐字相同。PE 本来就按名字比较,同一处缺陷一并修正 |
+| `libcxxabi/src/cxa_exception.cpp` | 异常持有抛出它的映像(`okm_image.h`),由 `__cxa_free_exception` 放开;异常是不是自己的,除类别外还看释放它的函数,别的运行时的异常按外来异常处理;它在别处被接住时,这里不再把它计为在途 |
+| `libcxxabi/src/cxa_exception.h` | LP64 上持有者放在本来就空着的 `reserve`;i386 没有这个字段,放在结构最前面,长度等于对齐,其余字段到异常对象的距离不变 |
+| `libcxxabi/src/cxa_personality.cpp` | 用 `__isOurExceptionClass` 判断,不再只看类别 |
+| `libcxxabi/src/cxa_thread_atexit.cpp` | 映像上由 C 库保管(`HAVE___CXA_THREAD_ATEXIT_IMPL`),与 Linux 相同 |
+
+前两处作用在消费者的编译里,`OPENKAL_TARGET_IMAGE` 到不了那里,所以用 `port/include-image`
+下的标记头(`__has_include`),与 PE 的做法相同。
+
+判据在 `examples/image-cxx`:两个单元的同名类型、一个自带运行时的插件。
 
 ## 一个名字,不是五个
 
