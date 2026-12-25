@@ -1,7 +1,7 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openkal-llvm-runtime"
-version     = "0.22.3"
+version     = "0.23.0"
 description = "LLVM's C++ runtime libraries — libc++, libc++abi and libunwind — configured for openkal-musl rather than for a host C library."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
@@ -152,6 +152,12 @@ std-module-flags = [
   "-I", "llvm/libcxx/modules",
 ]
 
+# AN IMAGE THAT IS THE RUN-TIME FOR OTHERS (0.23.0; libokrt, not a program): its names can
+# be exported, and its link states which are. openkal-musl's feature of this name is the C
+# library's half and says why.
+[features]
+exported = { flags = [{ glob = "**", cflags = ["-fvisibility=protected"], cxxflags = ["-fvisibility=protected"] }] }
+
 # The C library beneath. A C++ standard library is not portable in the sense a
 # program is: it is configured for one C library and compiled against that
 # library's headers, and the configuration is what this package supplies. The
@@ -245,10 +251,10 @@ cflags = ["-DDISABLE_AARCH64_FMV=1"]
 # before the graph is resolved, so the condition is the row's own words: what the
 # implementation provides (`cfg(interface = ...)') is not known yet at this point.
 [target.'cfg(any(os = "linux", os = "macos", os = "windows", os = "freebsd", os = "uefi", os = "openkal"))'.dependencies]
-openkal-musl = { version = "^0.31.0", default-features = false, features = ["posix", "malloc-mimalloc"] }
+openkal-musl = { version = "^0.32.0", default-features = false, features = ["posix", "malloc-mimalloc"] }
 
 [target.'cfg(not(any(os = "linux", os = "macos", os = "windows", os = "freebsd", os = "uefi", os = "openkal")))'.dependencies]
-openkal-musl = { version = "^0.31.0", default-features = false, features = ["posix", "malloc-mallocng"] }
+openkal-musl = { version = "^0.32.0", default-features = false, features = ["posix", "malloc-mallocng"] }
 
 [build]
 
@@ -624,8 +630,13 @@ sources = ["!llvm/compiler-rt/lib/builtins/*bf2.c"]
 # of whatever machine runs it, which a firmware may be. `atomic.cpp` imports `kal_task_wait` and
 # `kal_task_wake` weakly there and waits as the baseline does where they are not bound; the image's
 # requirements then name no `openkal.task` for them (openkal-musl 0.29.6 does the same for its own).
+#
+# THE C LIBRARY KEEPS THE OBJECTS OF A THREAD (0.23.0), as Linux's does: `cxa_thread_atexit.cpp` hands
+# them to `__cxa_thread_atexit_impl', which openkal-musl 0.32 defines for an image. `port/include-image'
+# is the target's mark for an installed header, which a consumer's compile reads without these defines.
 cflags   = ["-DOPENKAL_TARGET_IMAGE=1", "-UOPENKAL_HAS_TASK", "-DOPENKAL_HAS_TASK=2"]
-cxxflags = ["-DOPENKAL_TARGET_IMAGE=1", "-UOPENKAL_HAS_TASK", "-DOPENKAL_HAS_TASK=2"]
+cxxflags = ["-DOPENKAL_TARGET_IMAGE=1", "-DHAVE___CXA_THREAD_ATEXIT_IMPL=1", "-UOPENKAL_HAS_TASK", "-DOPENKAL_HAS_TASK=2"]
+include_dirs = ["port/include-image"]
 
 [target.'cfg(object-format = "pe")'.build]
 # WHICH TARGET THIS IS, STATED HERE RATHER THAN READ OFF `_WIN32`.

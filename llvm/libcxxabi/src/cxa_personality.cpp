@@ -1040,8 +1040,11 @@ __gxx_personality_v0
     if (version != 1 || unwind_exception == 0 || context == 0)
         return _URC_FATAL_PHASE1_ERROR;
 
-    bool native_exception = (exceptionClass     & get_vendor_and_language) ==
-                            (kOurExceptionClass & get_vendor_and_language);
+// ─── openkal ─── BEGIN
+    // Asked of the exception, which its class alone does not answer (cxa_exception.cpp).
+    (void)exceptionClass;
+    bool native_exception = __isOurExceptionClass(unwind_exception);
+// ─── openkal ─── END
     scan_results results;
     // Process a catch handler for a native exception first.
     if (actions == (_UA_CLEANUP_PHASE | _UA_HANDLER_FRAME) &&

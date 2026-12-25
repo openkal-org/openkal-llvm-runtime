@@ -1,13 +1,17 @@
 // The C++ runtime in an ok image: each line is one observation, and the last
 // counts the ones that did not hold.
+#include "check.h"
+
 import std;
 
-namespace {
-int failures = 0;
-void check(bool held, std::string_view what) {
+namespace { int failures = 0; }
+
+void check(bool held, const char* what) {
     std::println("{} {}", held ? "  ok  " : "  FAIL", what);
     if (!held) ++failures;
 }
+
+namespace {
 thread_local int tl = 7;
 std::atomic<int> tls_dtor_ran{0};
 struct TlsProbe { int v; ~TlsProbe() { tls_dtor_ran.store(v); } };
@@ -93,6 +97,9 @@ int main(int argc, char** argv) {
                   && fs::path("D:/").parent_path() == fs::path("D:/") && fs::path("/a").root_path() == fs::path("/"),
               "root_path() of a name beneath a volume keeps the volume, and the root is its own parent");
     }
+
+    types_of_one_unit();
+    a_plugin_of_its_own();
 
     std::println("-- failures: {} --", failures);
     return failures ? 1 : 0;

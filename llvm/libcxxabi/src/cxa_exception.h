@@ -40,6 +40,15 @@ struct _LIBCXXABI_HIDDEN __cxa_exception {
     // __cxa_allocate_exception.
     size_t referenceCount;
 #endif
+// ─── openkal ─── BEGIN
+#if defined(OPENKAL_TARGET_IMAGE) && !defined(__LP64__)
+    // What an exception of an ok image keeps (cxa_exception.cpp), which has its place above. At
+    // the front, where every other field stays at its distance from the thrown object, and as long
+    // as the alignment: padding would otherwise come between the last of them and unwindHeader.
+    void *reserve;
+    void *reserveToAlignment[alignof(_Unwind_Exception) / sizeof(void*) - 1];
+#endif
+// ─── openkal ─── END
 
     //  Manage the exception object itself.
     std::type_info *exceptionType;
@@ -86,6 +95,11 @@ struct _LIBCXXABI_HIDDEN __cxa_dependent_exception {
     void* reserve; // padding.
     void* primaryException;
 #endif
+// ─── openkal ─── BEGIN
+#if defined(OPENKAL_TARGET_IMAGE) && !defined(__LP64__)
+    void* reserve[alignof(_Unwind_Exception) / sizeof(void*)]; // as in __cxa_exception
+#endif
+// ─── openkal ─── END
 
     std::type_info *exceptionType;
     void (_LIBCXXABI_DTOR_FUNC *__ptrauth_cxxabi_exception_destructor exceptionDestructor)(void *);

@@ -58,3 +58,8 @@ openkal-llvm-runtime = { path = "../.." }
 #       c++         libc++  (openkal-llvm-runtime@0.1.0, graph)
 [toolchain]
 default = "llvm@22.1.8"
+
+# macOS is built through the platform by default, and an engine's default is a group of an earlier C library until it is
+# released with this one.
+[target.'cfg(macos)']
+platform = "openkal-platform@0.34.0"

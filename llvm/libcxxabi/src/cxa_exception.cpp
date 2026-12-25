@@ -23,6 +23,16 @@
 #include <sanitizer/asan_interface.h>
 #endif
 
+// ─── openkal ─── BEGIN
+// AN EXCEPTION KEEPS THE IMAGE IT CAME FROM (0.23.0). A plugin may be closed while an exception it
+// threw is being handled, or is kept by a std::exception_ptr: its destructor, its table of functions,
+// its type and the text it points to are that image's. `reserve' in its header is what holds the image
+// (openkal-musl, okm_image.h); __cxa_free_exception, with which every exception ends, lets it go.
+#if defined(OPENKAL_TARGET_IMAGE)
+#include <okm_image.h>
+#endif
+// ─── openkal ─── END
+
 // +---------------------------+-----------------------------+---------------+
 // | __cxa_exception           | _Unwind_Exception CLNGC++\0 | thrown object |
 // +---------------------------+-----------------------------+---------------+
@@ -102,10 +112,30 @@ uint64_t __getExceptionClass(const _Unwind_Exception* unwind_exception) {
     return exClass;
 }
 
+// ─── openkal ─── BEGIN
+// AND ONE OF ANOTHER RUN-TIME IS A FOREIGN ONE. The images of a process may hold a run-time each, all of
+// this vendor and language: the class says ours, and the memory is of another allocator, the count of
+// uncaught exceptions another's. The function an exception is released by is of the run-time that made it.
+// A foreign exception unwinds every frame, is caught by `catch (...)' and is released by that function.
+#if defined(OPENKAL_TARGET_IMAGE)
+static void exception_cleanup_func(_Unwind_Reason_Code reason, _Unwind_Exception* unwind_exception);
+extern "C" { static void dependent_exception_cleanup(_Unwind_Reason_Code reason, _Unwind_Exception* unwind_exception); }
+static bool madeHere(const _Unwind_Exception* unwind_exception) {
+    return unwind_exception->exception_cleanup == exception_cleanup_func ||
+           unwind_exception->exception_cleanup == dependent_exception_cleanup;
+}
+// Its handler was another run-time's, on this thread: here it was counted as it was thrown.
+static void caughtElsewhere() { __cxa_get_globals()->uncaughtExceptions -= 1; }
+#else
+static bool madeHere(const _Unwind_Exception*) { return true; }
+static void caughtElsewhere() {}
+#endif
+
 bool __isOurExceptionClass(const _Unwind_Exception* unwind_exception) {
     return (__getExceptionClass(unwind_exception) & get_vendor_and_language) ==
-           (kOurExceptionClass                    & get_vendor_and_language);
+           (kOurExceptionClass                    & get_vendor_and_language) && madeHere(unwind_exception);
 }
+// ─── openkal ─── END
 
 static bool isDependentException(_Unwind_Exception* unwind_exception) {
     return (__getExceptionClass(unwind_exception) & 0xFF) == 0x01;
@@ -135,6 +165,9 @@ exception_cleanup_func(_Unwind_Reason_Code reason, _Unwind_Exception* unwind_exc
     __cxa_exception* exception_header = cxa_exception_from_exception_unwind_exception(unwind_exception);
     if (_URC_FOREIGN_EXCEPTION_CAUGHT != reason)
         std::__terminate(exception_header->terminateHandler);
+// ─── openkal ─── BEGIN
+    caughtElsewhere();
+// ─── openkal ─── END
     // Just in case there exists a dependent exception that is pointing to this,
     //    check the reference count and only destroy this if that count goes to zero.
     __cxa_decrement_exception_refcount(unwind_exception + 1);
@@ -205,7 +238,15 @@ void __cxa_free_exception(void *thrown_object) throw() {
     size_t header_offset = get_cxa_exception_offset();
     char *raw_buffer =
         ((char *)cxa_exception_from_thrown_object(thrown_object)) - header_offset;
+// ─── openkal ─── BEGIN
+#if defined(OPENKAL_TARGET_IMAGE)
+    void* const image = cxa_exception_from_thrown_object(thrown_object)->reserve;
+#endif
     __aligned_free_with_fallback((void *)raw_buffer);
+#if defined(OPENKAL_TARGET_IMAGE)
+    okm_image_let_go(image);
+#endif
+// ─── openkal ─── END
 }
 
 __cxa_exception* __cxa_init_primary_exception(void* object, std::type_info* tinfo,
@@ -223,6 +264,11 @@ __cxa_exception* __cxa_init_primary_exception(void* object, std::type_info* tinf
   exception_header->exceptionDestructor = dest;
   setOurExceptionClass(&exception_header->unwindHeader);
   exception_header->unwindHeader.exception_cleanup = exception_cleanup_func;
+// ─── openkal ─── BEGIN
+#if defined(OPENKAL_TARGET_IMAGE)
+  exception_header->reserve = okm_image_hold(dest ? reinterpret_cast<const void*>(dest) : tinfo);
+#endif
+// ─── openkal ─── END
 
   return exception_header;
 }
@@ -285,6 +331,15 @@ __cxa_throw(void *thrown_object, std::type_info *tinfo, void (_LIBCXXABI_DTOR_FU
 
   __cxa_exception* exception_header = __cxa_init_primary_exception(thrown_object, tinfo, dest);
   exception_header->referenceCount = 1; // This is a newly allocated exception, no need for thread safety.
+// ─── openkal ─── BEGIN
+#if defined(OPENKAL_TARGET_IMAGE)
+  // The image that throws, which holds those it needs: `throw "text"', and an object of a type of another
+  // image that points to what is the thrower's, name nothing of it by their type.
+  void* const before = exception_header->reserve;
+  exception_header->reserve = okm_image_hold(__builtin_extract_return_addr(__builtin_return_address(0)));
+  okm_image_let_go(before);
+#endif
+// ─── openkal ─── END
 
 #if __has_feature(address_sanitizer)
   // Inform the ASan runtime that now might be a good time to clean stuff up.
@@ -744,6 +799,9 @@ dependent_exception_cleanup(_Unwind_Reason_Code reason, _Unwind_Exception* unwin
                       reinterpret_cast<__cxa_dependent_exception*>(unwind_exception + 1) - 1;
     if (_URC_FOREIGN_EXCEPTION_CAUGHT != reason)
         std::__terminate(dep_exception_header->terminateHandler);
+// ─── openkal ─── BEGIN
+    caughtElsewhere();
+// ─── openkal ─── END
     __cxa_decrement_exception_refcount(dep_exception_header->primaryException);
     __cxa_free_dependent_exception(dep_exception_header);
 }

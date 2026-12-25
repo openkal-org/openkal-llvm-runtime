@@ -58,6 +58,12 @@
 #define _LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS 0
 /* #undef _LIBCPP_NO_VCRUNTIME */
 /* #undef _LIBCPP_TYPEINFO_COMPARISON_IMPLEMENTATION */
+// Two ok images of one process each have their own definition of a type they both name: a loader
+// merges none, and binds an image to what it needs alone. The type is one, so its name decides
+// (port/include/typeinfo).
+#if __has_include(<__openkal_target_image.h>)
+#  define _LIBCPP_TYPEINFO_COMPARISON_IMPLEMENTATION 2
+#endif
 #define _LIBCPP_HAS_FILESYSTEM 1
 #define _LIBCPP_HAS_RANDOM_DEVICE 1
 
