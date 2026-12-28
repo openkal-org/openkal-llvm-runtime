@@ -52,11 +52,11 @@ src="${RUNNER_TEMP:-/tmp}/mcpp-src"
     https://github.com/mcpp-community/mcpp.git "$src"
 
 # The clone's own workspace pin must not decide which mcpp builds it. The
-# `.xlings.json` at mcpp's root pins the mcpp that compiles mcpp and does not
+# `xlings.toml` at mcpp's root (`.xlings.json` before 2026.12.26.1) pins the mcpp that compiles mcpp and does not
 # move when mcpp is released, so a build inside the checkout obeys it and tries
 # to install a version the index may no longer carry. What is wanted is the
 # source compiled by the mcpp installed above, which is what removing it leaves.
-rm -f "$src/.xlings.json"
+rm -f "$src/xlings.toml" "$src/.xlings.json"
 
 # THE PRODUCT OF THIS BUILD IS IDENTIFIED BY ABSENCE, NOT BY RECENCY.
 #
