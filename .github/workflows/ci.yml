@@ -750,23 +750,7 @@ jobs:
             | bash -s "$XLINGS_VERSION"
           echo "$HOME/.xlings/subos/current/bin" >> "$GITHUB_PATH"
       - name: The mcpp that has the target
-        run: |
-          xlings update > /dev/null 2>&1 || true
-          if [ -z "${MCPP_SOURCE_REF:-}" ]; then
-            xlings install "mcpp@$MCPP_VERSION" -y -g
-            mcpp self config --mirror GLOBAL
-            mcpp --version
-            exit 0
-          fi
-          xlings install mcpp -y -g
-          mcpp self config --mirror GLOBAL
-          src="$RUNNER_TEMP/mcpp-src"
-          git clone --quiet --depth 1 --branch "$MCPP_SOURCE_REF" https://github.com/mcpp-community/mcpp.git "$src"
-          rm -f "$src/.xlings.json"
-          ( cd "$src" && mcpp build --release )
-          built=$(find "$src/target" -type f -name mcpp | head -1)
-          [ -n "$built" ] || { echo "::error::mcpp did not build"; exit 1; }
-          echo "$(cd "$(dirname "$built")" && pwd)" >> "$GITHUB_PATH"
+        run: bash tools/install-mcpp.sh
       - *unreleased
       - name: The images
         run: |
@@ -792,7 +776,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
-      XLINGS_VERSION: v2026.12.5.3
+      XLINGS_VERSION: v2026.12.27.1
     strategy:
       fail-fast: false
       matrix:
