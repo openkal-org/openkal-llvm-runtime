@@ -32,10 +32,11 @@ env:
   # mtest's objects has no `main' from 2026.11.8.1, and `mcpp test' keeps its
   # runs in mtest's store from 2026.11.9.1).
   # 0.20.3: 2026.11.13.1, which selects by `cfg(object-format)' and `cfg(interface)'.
-  MCPP_VERSION: 2026.12.13.1
-  XLINGS_VERSION: v2026.12.5.3
+  # 0.23.1: 2026.12.27.3, for openkal-platform 0.34.2 (it states mcpp >= 2026.12.26.1).
+  MCPP_VERSION: 2026.12.27.3
+  XLINGS_VERSION: v2026.12.27.1
   # okrun is built from openkal-image, whose openkal-run states its own floor.
-  OKRUN_MCPP_VERSION: 2026.12.13.1
+  OKRUN_MCPP_VERSION: 2026.12.27.3
   XLINGS_NON_INTERACTIVE: '1'
 
 jobs:

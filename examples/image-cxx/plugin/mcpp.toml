@@ -12,4 +12,4 @@ kind = "shared"
 
 # As ../mcpp.toml.
 [target.'cfg(os = "openkal")']
-platform = "openkal-platform@0.34.0"
+platform = "openkal-platform@0.34.2"

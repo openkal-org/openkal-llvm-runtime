@@ -521,7 +521,20 @@ public:
   // `D:/a/b`.lexically_normal() was `/a/b`, and so was a name that
   // weakly_canonical and relative rebuild (0.19.1 made `X:/` a root name,
   // openkal-llvm-runtime#64; mcpp-community/mcpp#889 found the loss).
+  //
+  // 0.23.1: A NAME TAKEN APART IS PUT TOGETHER AGAIN. The first element of
+  // `X:/a` is `X:`, an ordinary name when it stands alone, and the root
+  // directory appended to it replaced it: `X:/a` rebuilt from its elements was
+  // `/a`, a name on the drive of the working directory. `X:` with a rooted name
+  // after it, whichever separator roots it, is that volume.
   _LIBCPP_HIDE_FROM_ABI bool __openkal_keep_volume(const path& __p) {
+    if (__pn_.size() == 2 && __p.__root_name().empty()) {
+      path __joined(__pn_ + __p.__pn_);
+      if (!__joined.__root_name().empty()) {
+        __pn_ = std::move(__joined.__pn_);
+        return true;
+      }
+    }
     if (!__p.__root_name().empty() || __p.__root_directory().empty())
       return false;
     const __string_view __volume = __root_name();
@@ -570,6 +583,8 @@ public:
         __pn_ = std::move(__whole.__pn_);
         return *this;
       }
+      if (__openkal_keep_volume(__whole))
+        return *this;
     } else if (__openkal_keep_volume(path(__src))) {
       return *this;
     }
@@ -588,7 +603,8 @@ public:
     static_assert(__can_convert_char<_ItVal>::value, "Must convertible");
     using _CVT = _PathCVT<_ItVal>;
 #    if defined(OPENKAL) || defined(__OPENKAL__)
-    if (__first != __last && filesystem::__is_separator(*__first) && __openkal_keep_volume(path(__first, __last)))
+    if (__first != __last && (filesystem::__is_separator(*__first) || *__first == '\\')
+        && __openkal_keep_volume(path(__first, __last)))
       return *this;
 #    endif
     if (__first != __last && filesystem::__is_separator(*__first))
