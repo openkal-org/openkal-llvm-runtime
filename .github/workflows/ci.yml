@@ -32,10 +32,13 @@ env:
   # mtest's objects has no `main' from 2026.11.8.1, and `mcpp test' keeps its
   # runs in mtest's store from 2026.11.9.1).
   # 0.20.3: 2026.11.13.1, which selects by `cfg(object-format)' and `cfg(interface)'.
-  MCPP_VERSION: 2026.12.13.1
-  XLINGS_VERSION: v2026.12.5.3
+  # 0.23.1: 2026.12.27.3, for openkal-platform 0.34.2 (it states mcpp >= 2026.12.26.1).
+  MCPP_VERSION: 2026.12.27.3
+  XLINGS_VERSION: v2026.12.27.1
   # okrun is built from openkal-image, whose openkal-run states its own floor.
-  OKRUN_MCPP_VERSION: 2026.12.13.1
+  OKRUN_MCPP_VERSION: 2026.12.27.3
+  # The okrun of openkal-platform 0.34.2, which the examples name.
+  OKRUN_VERSION: 0.10.3
   XLINGS_NON_INTERACTIVE: '1'
 
 jobs:
@@ -749,23 +752,7 @@ jobs:
             | bash -s "$XLINGS_VERSION"
           echo "$HOME/.xlings/subos/current/bin" >> "$GITHUB_PATH"
       - name: The mcpp that has the target
-        run: |
-          xlings update > /dev/null 2>&1 || true
-          if [ -z "${MCPP_SOURCE_REF:-}" ]; then
-            xlings install "mcpp@$MCPP_VERSION" -y -g
-            mcpp self config --mirror GLOBAL
-            mcpp --version
-            exit 0
-          fi
-          xlings install mcpp -y -g
-          mcpp self config --mirror GLOBAL
-          src="$RUNNER_TEMP/mcpp-src"
-          git clone --quiet --depth 1 --branch "$MCPP_SOURCE_REF" https://github.com/mcpp-community/mcpp.git "$src"
-          rm -f "$src/.xlings.json"
-          ( cd "$src" && mcpp build --release )
-          built=$(find "$src/target" -type f -name mcpp | head -1)
-          [ -n "$built" ] || { echo "::error::mcpp did not build"; exit 1; }
-          echo "$(cd "$(dirname "$built")" && pwd)" >> "$GITHUB_PATH"
+        run: bash tools/install-mcpp.sh
       - *unreleased
       - name: The images
         run: |
@@ -791,7 +778,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
-      XLINGS_VERSION: v2026.12.5.3
+      XLINGS_VERSION: v2026.12.27.1
     strategy:
       fail-fast: false
       matrix:
@@ -833,11 +820,15 @@ jobs:
       - *unreleased
       - name: okrun, built here
         run: |
-          # THE SAME-NAMED BRANCH, as the images were built against.
+          # THE SAME-NAMED BRANCH, as the images were built against; without
+          # one, the release whose runner the platform of the images names, not
+          # the default branch, which may stand on an openkal not listed yet.
           branch='${{ github.head_ref || github.ref_name }}'
           git clone --quiet https://github.com/openkal-org/openkal-image.git "$RUNNER_TEMP/oi"
           if git -C "$RUNNER_TEMP/oi" rev-parse --verify --quiet "origin/$branch" > /dev/null; then
             git -C "$RUNNER_TEMP/oi" checkout --quiet "origin/$branch"
+          else
+            git -C "$RUNNER_TEMP/oi" checkout --quiet "$OKRUN_VERSION"
           fi
           git -C "$RUNNER_TEMP/oi" log --oneline -1
           ( cd "$RUNNER_TEMP/oi/tools" && mcpp build --release )

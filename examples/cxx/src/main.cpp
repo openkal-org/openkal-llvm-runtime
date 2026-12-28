@@ -182,6 +182,11 @@ int main() {
         check(fs::path("D:/a").root_path() == fs::path("D:/") && fs::path("D:/").root_path() == fs::path("D:/")
                   && fs::path("D:/").parent_path() == fs::path("D:/") && fs::path("/a").root_path() == fs::path("/"),
               "root_path() of a name beneath a volume keeps the volume, and the root is its own parent");
+        // 0.23.1: a name put together from its elements is the name.
+        const auto rebuilt = [](const fs::path& p) { fs::path r; for (const auto& e : p) r /= e; return r.string(); };
+        check(rebuilt("D:/a/b.txt") == "D:/a/b.txt" && rebuilt("C:\\Users\\x") == "C:\\Users/x" && rebuilt("/a/b") == "/a/b"
+                  && rebuilt("D:x/y") == "D:x/y" && fs::path("D:").append(std::string("/a")) == "D:/a",
+              "a name beneath a volume rebuilt from its elements keeps the volume");
     }
 
     // --- std::filesystem, which is the C++ face of openkal.fs ---------------

@@ -2,6 +2,16 @@
 
 Newest first, as the README kept them before it was shortened; the README states the current release.
 
+## A name taken apart is put together again (0.23.1)
+
+`fs::path("C:/Users/x")` rebuilt from its elements was `/Users/x`. `X:` is a root name only with the separator after
+it, so the first element, standing alone, is an ordinary name, and the root directory appended to it replaced it; a
+root directory written as `\` was joined as a file's name instead. 0.19.2 kept the volume where the left side already
+had its separator. The loss shows on Windows alone, and only from a working directory on another drive: `/Users/x` is
+the same file from the same one (measured: xlings 2026.12.28.1 found the packages of a home on `C:` from `C:` and not
+from `D:`). `X:` with a rooted name after it is now that volume, on every system, as `X:/a` is a rooted name on every
+system. The probes state it as an eighth result.
+
 ## C++ across the images of a process (0.23.0)
 
 Over openkal-musl 0.32, whose C library shares the one loader of the process. A process may hold several ok

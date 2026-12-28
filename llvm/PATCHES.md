@@ -44,7 +44,7 @@ grep -rn "openkal ─── BEGIN" llvm/ --exclude=PATCHES.md    # 39 处 BEGIN 
 | `compiler-rt/…/emutls.c` | `_WIN32` | 互斥 + 对齐分配 | pthread + `posix_memalign` |
 | `libcxx/src/filesystem/path_parser.h` | `_LIBCPP_WIN32API` | 名字的根 | C 库的根：`/` 与 `X:/`（0.19.1） |
 | `libcxx/src/filesystem/path.cpp` | （无，`/=` 的 POSIX 语义） | 规范化的结果 | 卷与根目录按原样开头（0.19.2） |
-| `port/include/__filesystem/path.h` | `_LIBCPP_WIN32API` | 名字的根（`root_path`） | 卷与根目录按原样（0.22.3） |
+| `port/include/__filesystem/path.h` | `_LIBCPP_WIN32API` | 名字的根（`root_path`） | 卷与根目录按原样（0.22.3）；由元素重建的名字保留卷（0.23.1） |
 
 ### `libcxx/src/filesystem/path_parser.h` 与 `port/include/__filesystem/path.h` — 卷下的名字（0.19.1）
 
@@ -70,6 +70,9 @@ C 库（openkal-musl）在有卷的系统上把文件写作 `D:/...`，并像对
   名字，根目录 `/` 替换了它：`D:/a` 的根是 `/`，而 `D:/` 是它自己的父目录，以“名字等于它的根”结束的
   向上遍历在卷下不结束（mcpp-community/mcpp#1120）。覆盖件在 `OPENKAL` 或 `__OPENKAL__` 下与
   `_LIBCPP_WIN32API` 相同，取原样的根（`__root_path_raw`）；没有卷的名字，原样的根就是根目录，答案不变。
+- 0.23.1：把名字拆成元素再逐个追加，第一段 `D:` 单独存在时是普通名字，随后的根目录替换了它：`D:/a` 重建为 `/a`，
+  在 Windows 上是当前盘上的名字；写作 `\` 的根目录则被当作文件名接在后面。覆盖件的 `__openkal_keep_volume` 在本身恰为
+  `X:`、追加的名字以任一分隔符开头时，把两者接成该卷的名字，因此拆开再接回得到原来的名字。
 
 ### `libcxx/src/atomic.cpp` — `std::atomic` 的等待与唤醒
 

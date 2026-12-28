@@ -9,11 +9,12 @@ openkal-llvm-runtime = { path = ".." }
 kind = "bin"
 main = "src/main.cpp"
 
-[toolchain]
-default = "llvm@22.1.8"
+# No [toolchain]: the compiler is the machine's default for the system's own
+# build and the platform's for an ok image, whose flags
+# (`-fclang-abi-compat=23') an earlier Clang refuses.
 
 # The platform of the openkal 0.27 family this runtime is built over (its okld
 # reads the notes of openkal-ld 0.8, which the graph builds); mcpp's built-in
 # default is an older family's.
 [target.'cfg(os = "openkal")']
-platform = "openkal-platform@0.34.0"
+platform = "openkal-platform@0.34.2"

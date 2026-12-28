@@ -162,6 +162,11 @@ UTest cxx_test{"cxx", [] {
         check(fs::path("D:/a/./b/../c").lexically_normal() == "D:/a/c" && fs::path("D:/").lexically_normal() == "D:/",
               "lexically_normal() keeps the volume");
         check((fs::path("/a") / "/b") == "/b" && fs::path("/a/../b").lexically_normal() == "/b", "and `/' is unchanged");
+        // 0.23.1: a name put together from its elements is the name.
+        const auto rebuilt = [](const fs::path& p) { fs::path r; for (const auto& e : p) r /= e; return r.string(); };
+        check(rebuilt("D:/a/b.txt") == "D:/a/b.txt" && rebuilt("C:\\Users\\x") == "C:\\Users/x" && rebuilt("/a/b") == "/a/b"
+                  && rebuilt("D:x/y") == "D:x/y" && fs::path("D:").append(std::string("/a")) == "D:/a",
+              "a name beneath a volume rebuilt from its elements keeps the volume");
         const fs::path missing = cwd / "openkal-no-such-name" / "." / "x";
         const fs::path weak = fs::weakly_canonical(missing, cwd_ec);
         check(!cwd_ec && weak.is_absolute() && weak.root_name() == cwd.root_name(), "weakly_canonical() keeps the working directory's volume");
