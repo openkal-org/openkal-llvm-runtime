@@ -37,6 +37,8 @@ env:
   XLINGS_VERSION: v2026.12.27.1
   # okrun is built from openkal-image, whose openkal-run states its own floor.
   OKRUN_MCPP_VERSION: 2026.12.27.3
+  # The okrun of openkal-platform 0.34.2, which the examples name.
+  OKRUN_VERSION: 0.10.3
   XLINGS_NON_INTERACTIVE: '1'
 
 jobs:
@@ -818,11 +820,15 @@ jobs:
       - *unreleased
       - name: okrun, built here
         run: |
-          # THE SAME-NAMED BRANCH, as the images were built against.
+          # THE SAME-NAMED BRANCH, as the images were built against; without
+          # one, the release whose runner the platform of the images names, not
+          # the default branch, which may stand on an openkal not listed yet.
           branch='${{ github.head_ref || github.ref_name }}'
           git clone --quiet https://github.com/openkal-org/openkal-image.git "$RUNNER_TEMP/oi"
           if git -C "$RUNNER_TEMP/oi" rev-parse --verify --quiet "origin/$branch" > /dev/null; then
             git -C "$RUNNER_TEMP/oi" checkout --quiet "origin/$branch"
+          else
+            git -C "$RUNNER_TEMP/oi" checkout --quiet "$OKRUN_VERSION"
           fi
           git -C "$RUNNER_TEMP/oi" log --oneline -1
           ( cd "$RUNNER_TEMP/oi/tools" && mcpp build --release )
