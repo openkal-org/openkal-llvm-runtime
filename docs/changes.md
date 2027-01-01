@@ -2,6 +2,12 @@
 
 Newest first, as the README kept them before it was shortened; the README states the current release.
 
+## Nothing beneath the stack pointer (0.23.2)
+
+In an image on x86-64 the run-time is compiled without a red zone, the 128 bytes beneath the stack pointer that the convention gives a
+function which calls none. From openkal 0.27.12 on a program is interrupted where it computes, and Windows writes there as it does so.
+Nothing else changes, and what was built with 0.23.1 runs as it did.
+
 ## A name taken apart is put together again (0.23.1)
 
 `fs::path("C:/Users/x")` rebuilt from its elements was `/Users/x`. `X:` is a root name only with the separator after

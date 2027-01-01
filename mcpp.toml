@@ -1,7 +1,7 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openkal-llvm-runtime"
-version     = "0.23.1"
+version     = "0.23.2"
 description = "LLVM's C++ runtime libraries — libc++, libc++abi and libunwind — configured for openkal-musl rather than for a host C library."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
@@ -637,6 +637,14 @@ sources = ["!llvm/compiler-rt/lib/builtins/*bf2.c"]
 cflags   = ["-DOPENKAL_TARGET_IMAGE=1", "-UOPENKAL_HAS_TASK", "-DOPENKAL_HAS_TASK=2"]
 cxxflags = ["-DOPENKAL_TARGET_IMAGE=1", "-DHAVE___CXA_THREAD_ATEXIT_IMPL=1", "-UOPENKAL_HAS_TASK", "-DOPENKAL_HAS_TASK=2"]
 include_dirs = ["port/include-image"]
+
+# NOTHING OF THE RUN-TIME LIES BENEATH THE STACK POINTER IN AN IMAGE (0.23.2). A program is interrupted where it computes
+# (openkal 0.27.12, clause 7.32), in these loops too, and Windows writes there as it does so. A function that calls none
+# would keep what it computes with in those 128 bytes, the red zone of x86-64's convention, and lose it (measured: openkal-image
+# docs/design.md). openkal-musl 0.32.6 states the same, and openkal-platform 0.34.11 for the program.
+[target.'cfg(all(arch = "x86_64", os = "openkal"))'.build]
+cflags   = ["-mno-red-zone"]
+cxxflags = ["-mno-red-zone"]
 
 [target.'cfg(object-format = "pe")'.build]
 # WHICH TARGET THIS IS, STATED HERE RATHER THAN READ OFF `_WIN32`.
