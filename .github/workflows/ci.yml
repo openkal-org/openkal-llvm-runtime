@@ -33,10 +33,12 @@ env:
   # runs in mtest's store from 2026.11.9.1).
   # 0.20.3: 2026.11.13.1, which selects by `cfg(object-format)' and `cfg(interface)'.
   # 0.23.1: 2026.12.27.3, for openkal-platform 0.34.2 (it states mcpp >= 2026.12.26.1).
-  MCPP_VERSION: 2026.12.27.3
-  XLINGS_VERSION: v2026.12.27.1
+  # 0.23.2: 2026.12.31.2, which searches the headers of the target side's layers from the highest down (2026.12.29.1): this package, read by path
+  # over the C library of the index, is found first.
+  MCPP_VERSION: 2026.12.31.2
+  XLINGS_VERSION: v2026.12.31.2
   # okrun is built from openkal-image, whose openkal-run states its own floor.
-  OKRUN_MCPP_VERSION: 2026.12.27.3
+  OKRUN_MCPP_VERSION: 2026.12.31.2
   # The okrun of openkal-platform 0.34.2, which the examples name.
   OKRUN_VERSION: 0.10.3
   XLINGS_NON_INTERACTIVE: '1'
